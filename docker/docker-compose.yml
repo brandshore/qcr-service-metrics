@@ -1,0 +1,20 @@
+services:
+  postgresdb:
+    image: postgres:16.4
+    restart: always
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+    ports:
+      - 5433:5432
+    volumes:
+      - metrics-postgres-data:/var/lib/postgresql/data
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - 8081:8080
+
+volumes:
+  metrics-postgres-data:

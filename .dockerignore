@@ -1,0 +1,13 @@
+# Git
+.git
+.github
+
+# Node
+**/node_modules/
+**/dist
+npm-debug.log
+.coverage
+.coverage.*
+
+# Others
+**/postgres-data

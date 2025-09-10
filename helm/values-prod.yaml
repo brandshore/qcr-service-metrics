@@ -1,0 +1,162 @@
+# Application configuration
+nameOverride: "metrics"
+fullnameOverride: ""
+
+# Docker image configuration
+image:
+  registry: qcracr.azurecr.io
+  repository: qcr-service-metrics
+  tag: 0.1.0
+  pullPolicy: Always
+
+# Number of replicas
+replicaCount: 2
+
+# Azure Workload Identity
+workloadIdentity:
+  enabled: false
+
+# Service account configuration
+serviceAccount:
+  create: true
+  name: "metrics"
+  annotations: {}
+  labels: {}
+
+# Pod annotations
+podAnnotations: {}
+
+# Pod labels
+podLabels: {}
+
+# Common labels
+labels:
+  app: metrics
+  env: production
+
+# Pod resource configuration
+resources:
+  requests:
+    cpu: "200m"
+    memory: "512Mi"
+  limits:
+    cpu: "1000m"
+    memory: "1Gi"
+
+# Port configuration
+ports:
+  - name: http
+    containerPort: 3000
+    targetPort: 3000
+    protocol: TCP
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 3000
+
+# Health checks configuration
+livenessProbe:
+  enabled: true
+  httpGet:
+    path: /api/health/liveness
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: true
+  httpGet:
+    path: /api/health/readiness
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# IngressRoute configuration for Traefik
+ingressRoute:
+  enabled: false
+
+# Autoscaling configuration
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 70
+
+# Azure Key Vault configuration
+azureKeyVault:
+  enabled: true
+  secretProviderClassName: "metrics-spc"
+  mountPath: "/mnt/secrets-store"
+
+# Secret Provider Class configuration
+secretProviderClass:
+  parameters:
+    clientId: "872ac3a5-6035-4c4c-be4b-14370284ba4d"
+    tenantId: "6e7dd463-b8c0-44b5-80ce-eb0ad8c56aca"
+    keyvaultURI: "https://qcr-kv-website-metrics.vault.azure.net/"
+    keyvaultName: "qcr-kv-website-metrics"
+    objects: |
+      array:
+        - |
+          objectName: DATABASE-URL
+          objectType: secret
+        - |
+          objectName: OPENAI-API-KEY
+          objectType: secret
+        - |
+          objectName: DEEPSEEK-API-KEY
+          objectType: secret
+  secretObjects:
+    data:
+      - key: DATABASE_URL
+        objectName: DATABASE-URL
+      - key: OPENAI_API_KEY
+        objectName: OPENAI-API-KEY
+      - key: DEEPSEEK_API_KEY
+        objectName: DEEPSEEK-API-KEY
+
+# Environment variables configuration
+env:
+  static:
+    NODE_ENV: production
+    PORT: "3000"
+  fromSecrets:
+    DATABASE_URL:
+      secretKey: DATABASE_URL
+    OPENAI_API_KEY:
+      secretKey: OPENAI_API_KEY
+    DEEPSEEK_API_KEY:
+      secretKey: DEEPSEEK_API_KEY
+
+# Node selector configuration
+nodeSelector:
+  mode: user
+  architecture: amd64
+
+# Node tolerations
+tolerations:
+  - key: "kubernetes.azure.com/scalesetpriority"
+    operator: "Equal"
+    value: "spot"
+    effect: "NoSchedule"
+
+# Pod affinity configuration
+affinity: {}
+
+# Image pull secrets
+imagePullSecrets: []
+
+# Additional volumes
+volumes: []
+
+# Additional volume mounts
+volumeMounts: []
+
+# Init containers
+initContainers: []

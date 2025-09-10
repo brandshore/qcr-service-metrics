@@ -1,0 +1,37 @@
+name: Check Code Quality & Testing
+on:
+  pull_request:
+    branches-ignore:
+      - main
+
+jobs:
+  prepare-environment:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/prepare-nodejs.yml@v1.2.1
+
+  eslint-and-prettier:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/eslint-and-prettier.yml@v1.2.1
+    needs: prepare-environment
+
+  migrate-test-database:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/migrate-database-in-vnet.yml@v1.2.1
+    needs: eslint-and-prettier
+    with:
+      runner: azure-linux-runner-staging
+    secrets:
+      DATABASE_URL: ${{ secrets.DATABASE_URL_STAGING_TEST }}
+
+  testing:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/test-jest-with-db.yml@v1.2.1
+    needs: migrate-test-database
+    with:
+      runner: azure-linux-runner-staging
+    secrets:
+      DATABASE_URL: ${{ secrets.DATABASE_URL_STAGING_TEST }}
+
+  build-docker-image:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/docker-build-image.yml@v1.2.1
+    needs: testing
+    secrets:
+      GHCR_PAT: ${{ secrets.GHCR_PAT }}
+      GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+      DOCKER_IMAGE_NAME: ${{ secrets.DOCKER_IMAGE_NAME }}

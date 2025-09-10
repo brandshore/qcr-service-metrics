@@ -1,0 +1,77 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["qcr_metrics", "public"]
+}
+
+model ArxivPaper {
+  id                   String   @id @default(cuid())
+  arxiv_id             String   @unique
+  title                String
+  abstract             String   @db.Text
+  authors              String[]
+  published            DateTime
+  categories           String[]
+  content              String?  @db.Text
+  embedding            Unsupported("vector(1536)")?  // pgvector with dimension
+  analyzed             Boolean  @default(false)
+  frameworks           String[] // ["qiskit", "pennylane"]
+  research_applications String[] @default([]) // ["simulation", "machine-learning"]
+  hardware_platforms   String[] @default([]) // ["ibm", "google", "ionq"]
+  design_tools         String[] @default([]) // ["qutip", "qiskit-metal"]
+  qubit_count          Int?
+  algorithm_type       String?  // "gate-based", "hybrid"
+  complexity_class     String?  // "polynomial-time"
+  qubit_technology     String?  // "superconducting", "trapped-ion"
+  research_maturity    String?  // "theoretical", "experimental"
+  quantum_advantage    String?  // "potential-advantage"
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  @@schema("qcr_metrics")
+}
+
+model LinkedInPost {
+  id                   String   @id @default(cuid())
+  linkedin_url         String   @unique
+  title                String
+  snippet              String?  @db.Text
+  author               String?
+  company              String?
+  published            DateTime?
+  search_query         String
+  content              String?  @db.Text
+  embedding            Unsupported("vector(1536)")?  // pgvector with dimension
+  analyzed             Boolean  @default(false)
+  frameworks           String[] @default([]) // ["qiskit", "pennylane"]
+  research_applications String[] @default([]) // ["simulation", "machine-learning"]
+  hardware_platforms   String[] @default([]) // ["ibm", "google", "ionq"]  
+  design_tools         String[] @default([]) // ["qutip", "qiskit-metal"]
+  qubit_count          Int?
+  algorithm_type       String?  // "gate-based", "hybrid"
+  complexity_class     String?  // "polynomial-time"
+  qubit_technology     String?  // "superconducting", "trapped-ion"
+  research_maturity    String?  // "theoretical", "experimental"
+  quantum_advantage    String?  // "potential-advantage"
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  @@schema("qcr_metrics")
+}
+
+model Metrics {
+  id         String   @id @default(cuid())
+  type       String   @unique  // "linkedin", "github", etc
+  data       Json     // JSON data for flexible storage
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  
+  @@schema("qcr_metrics")
+}
+

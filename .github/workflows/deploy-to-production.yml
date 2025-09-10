@@ -1,0 +1,44 @@
+name: Deploy to Production Environment
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  prepare-environment:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/prepare-nodejs.yml@v1.2
+
+  extract-version:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/extract-version.yml@v1.2
+
+  push-to-acr-production:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/docker-push-to-acr.yml@v1.2
+    needs:
+      - prepare-environment
+      - extract-version
+    with:
+      docker-image-tag: ${{ needs.extract-version.outputs.version }}
+      dockerfile-path: ./docker/Dockerfile
+    secrets:
+      GHCR_PAT: ${{ secrets.GHCR_PAT }}
+      GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+      AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS_PRODUCTION }}
+      ACR_NAME: ${{ secrets.ACR_NAME_PRODUCTION }}
+      DOCKER_IMAGE_NAME: ${{ secrets.DOCKER_IMAGE_NAME }}
+
+  deploy-to-aks-production:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/helm-deploy-to-aks.yml@v1.2
+    needs:
+      - push-to-acr-production
+    with:
+      namespace: metrics
+      chart_name: qcr-base-chart
+      chart_version: 0.3.0
+      release_name: metrics
+      values_file: ./helm/values-prod.yaml
+      runner: azure-linux-runner-production
+    secrets:
+      AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS_PRODUCTION }}
+      ACR_NAME: ${{ secrets.ACR_NAME_PRODUCTION }}
+      AKS_CLUSTER_NAME: ${{ secrets.AKS_CLUSTER_NAME_PRODUCTION }}
+      AKS_RESOURCE_GROUP: ${{ secrets.AKS_RESOURCE_GROUP_PRODUCTION }}

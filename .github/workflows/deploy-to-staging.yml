@@ -1,0 +1,52 @@
+name: Deploy to Staging Environment
+on:
+  push:
+    branches:
+      - 'develop'
+
+jobs:
+  prepare-environment:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/prepare-nodejs.yml@v1.2.1
+
+  migrate-database-staging:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/migrate-database-in-vnet.yml@v1.2.1
+    needs: prepare-environment
+    with:
+      runner: azure-linux-runner-staging
+    secrets:
+      DATABASE_URL: ${{ secrets.DATABASE_URL_STAGING }}
+
+  extract-version:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/extract-version.yml@v1.2.1
+
+  push-to-acr-staging:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/docker-push-to-acr.yml@v1.2.1
+    needs:
+      - migrate-database-staging
+      - extract-version
+    with:
+      docker-image-tag: ${{ needs.extract-version.outputs.version }}
+      dockerfile-path: ./docker/Dockerfile
+    secrets:
+      GHCR_PAT: ${{ secrets.GHCR_PAT }}
+      GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+      AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS_STAGING }}
+      ACR_NAME: ${{ secrets.ACR_NAME_STAGING }}
+      DOCKER_IMAGE_NAME: ${{ secrets.DOCKER_IMAGE_NAME }}
+
+  deploy-to-staging-env:
+    uses: QCRepository/qcr-github-actions-templates/.github/workflows/helm-deploy-to-aks.yml@v1.2.1
+    needs:
+      - push-to-acr-staging
+    with:
+      namespace: metrics
+      chart_name: qcr-base-chart
+      chart_version: 0.3.0
+      release_name: metrics
+      values_file: ./helm/values-staging.yaml
+      runner: azure-linux-runner-staging
+    secrets:
+      AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS_STAGING }}
+      ACR_NAME: ${{ secrets.ACR_NAME_STAGING }}
+      AKS_CLUSTER_NAME: ${{ secrets.AKS_CLUSTER_NAME_STAGING }}
+      AKS_RESOURCE_GROUP: ${{ secrets.AKS_RESOURCE_GROUP_STAGING }}
